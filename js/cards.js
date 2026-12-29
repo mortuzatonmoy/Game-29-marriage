@@ -40,8 +40,10 @@
     }
     return `<svg viewBox="0 0 100 140" aria-hidden="true"><g fill="${col}" font-family="Georgia,'Times New Roman',serif">${mid}${idx}<g transform="rotate(180 50 70)">${idx}</g></g></svg>`;
   }
-  const SUIT_BN = ['ইশকাপন', 'হরতন', 'চিড়িতন', 'রুইতন'];
-  const label = c => SUIT_BN[c >> 3] + ' ' + ['7', '8', 'Q', 'K', '10', 'A', '9', 'J'][c & 7];
-  const suitIcon = s => `<svg class="suit ${s & 1 ? 'red' : 'blk'}" viewBox="0 0 24 24" role="img" aria-label="${SUIT_BN[s]}"><use href="#s${s}"/></svg>`;
-  window.Cards = { face, label, suitIcon, SUIT_BN };
+  // টেবিলের কোনায় রাখা ট্রাম্প কার্ড: শুধু রঙ, কোনো নম্বর নেই
+  const trumpCard = s => `<svg viewBox="0 0 100 140" aria-hidden="true"><g fill="${s & 1 ? RED : INK}">${use(s, 50, 70, 66)}${use(s, 15, 17, 18)}${use(s, 85, 123, 18, true)}</g></svg>`;
+  const SUIT_NAMES = ['Spades', 'Hearts', 'Clubs', 'Diamonds'];
+  const label = c => ['7', '8', 'Q', 'K', '10', 'A', '9', 'J'][c & 7] + ' of ' + SUIT_NAMES[c >> 3];
+  const suitIcon = s => `<svg class="suit ${s & 1 ? 'red' : 'blk'}" viewBox="0 0 24 24" role="img" aria-label="${SUIT_NAMES[s]}"><use href="#s${s}"/></svg>`;
+  window.Cards = { face, trumpCard, label, suitIcon, SUIT_NAMES };
 })();

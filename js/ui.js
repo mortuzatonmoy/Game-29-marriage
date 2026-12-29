@@ -1,11 +1,11 @@
 /* টেবিল দেখানো ও খেলা চালানো */
 (function () {
   'use strict';
-  const { face, label, suitIcon, SUIT_BN } = window.Cards;
+  const { face, trumpCard, label, suitIcon, SUIT_NAMES } = window.Cards;
   const $ = id => document.getElementById(id);
-  const bn = n => String(n).replace('-', '−').replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
-  const NAMES = ['আপনি', 'সুমন', 'রাকিব', 'তানিয়া'];
-  const GEN = ['আপনার', 'সুমনের', 'রাকিবের', 'তানিয়ার'];
+  const num = n => String(n).replace('-', '−');
+  const NAMES = ['You', 'Suman', 'Partner', 'Tania'];
+  const GEN = ['Your', "Suman's", "Partner's", "Tania's"];
   const KEY = 'game29.v1';
   let G = null, cfg = { level: 'hard', speed: 1, sound: true }, run = 0, picker = null;
 
@@ -55,32 +55,41 @@
     return e;
   }
   const iAmBidder = () => G.bidder === 0;
+  const playing = () => !!G.pts && ['play', 'trickEnd', 'between'].includes(G.phase);
   function side(t) {
     const s = G.scores[t], T = G.opts.target;
     const pips = Array.from({ length: T }, (_, i) => `<i class="${i < Math.abs(s) ? (s > 0 ? 'p' : 'n') : ''}"></i>`).join('');
-    const pts = G.pts && ['play', 'trickEnd', 'between'].includes(G.phase) ? `<small>${G.single === null ? `এই হাতে ${bn(G.pts[t])}` : `পিঠ ${bn(G.won[t])}`}</small>` : '';
-    return `<b>${t ? 'ওরা' : 'আমরা'} ${bn(s)}</b><div class="pips">${pips}</div>${pts}`;
+    let pts = '';
+    if (playing()) {
+      const got = G.single === null ? G.pts[t] : G.won[t], need = G.single === null ? window.Engine.goal(G, t) : t === (G.single & 1) ? 8 : 1;
+      pts = `<div class="goal ${got >= need ? 'done' : ''}"><i style="width:${Math.min(100, got / need * 100)}%"></i><span>${num(got)}/${num(need)} ${G.single === null ? 'pts' : 'tricks'}</span></div>`;
+    }
+    return `<b>${t ? 'Them' : 'Us'} ${num(s)}</b><div class="pips">${pips}</div>${pts}`;
   }
   function drawTop() {
     $('us').innerHTML = side(0); $('them').innerHTML = side(1);
     let h = '';
-    if (G.single !== null && G.single !== undefined && G.phase !== 'idle') h = `<span>সিঙ্গেল<br>${NAMES[G.single]}</span>`;
+    if (G.single !== null && G.single !== undefined && G.phase !== 'idle') h = `<span>Single<br>${NAMES[G.single]}</span>`;
     else if (G.bid && G.phase !== 'idle') {
       const who = G.bidder !== null ? G.bidder : G.B.holder, need = G.bidder !== null ? window.Engine.needed(G) : G.bid;
-      h = `<strong>${bn(need)}</strong><span>${G.pair ? `ডাক ${bn(G.bid)}` : 'ডাক'}<br>${NAMES[who]}</span>`;
+      h = `<strong>${num(need)}</strong><span>${G.pair ? `Bid ${num(G.bid)}` : 'Bid'}<br>${NAMES[who]}</span>`;
       if (G.trump !== null || G.seventh) h += G.exposed || (iAmBidder() && G.trump !== null) ? suitIcon(G.trump) : '';
-      if ((G.trump !== null || G.seventh) && !G.exposed) h += `<span class="hid" title="ট্রাম্প গোপন">${G.seventh ? '৭' : '?'}</span>`;
-      if (G.mult > 1) h += `<span class="x">×${bn(G.mult)}</span>`;
+      if ((G.trump !== null || G.seventh) && !G.exposed) h += `<span class="hid" title="Trump is hidden">${G.seventh ? '7' : '?'}</span>`;
+      if (G.mult > 1) h += `<span class="x">×${num(G.mult)}</span>`;
     }
     $('contract').innerHTML = h;
+    const tr = $('trump'), show = G.phase !== 'idle' && G.exposed && G.single === null && G.trump !== null;
+    if (show && tr.dataset.s !== String(G.trump)) { tr.dataset.s = G.trump; tr.innerHTML = `<div class="card" role="img" aria-label="Trump: ${SUIT_NAMES[G.trump]}">${trumpCard(G.trump)}</div><b>Trump</b>`; }
+    if (!show) tr.dataset.s = '';
+    tr.hidden = !show;
   }
   function drawSeats() {
     for (let p = 0; p < 4; p++) {
       const e = $('seat' + p), n = G.hands ? G.hands[p].length + (p === G.bidder && G.sevCard !== null ? 1 : 0) : 0;
       const act = G.phase === 'bid' ? G.B.toAct : G.phase === 'trump' ? G.bidder : G.phase === 'play' ? G.turn : ['double', 'redouble', 'single'].includes(G.phase) ? G.ask[0] : null;
       e.classList.toggle('turn', act === p); e.classList.toggle('opp', (p & 1) === 1);
-      const say = e.querySelector('.say');
-      e.innerHTML = `<div class="who"><i>${[...NAMES[p]][0]}</i>${NAMES[p]}${p === G.dealer && G.phase !== 'idle' ? '<em>ডিলার</em>' : ''}</div><div class="backs">${'<u></u>'.repeat(n)}</div>`;
+      const say = e.querySelector('.say'), got = playing() && G.single === null && G.ptsBy ? `<span class="got">${num(G.ptsBy[p])} pts</span>` : '';
+      e.innerHTML = `<div class="who"><i>${[...NAMES[p]][0]}</i>${NAMES[p]}${p === G.dealer && G.phase !== 'idle' ? '<em>Dealer</em>' : ''}${p & 1 ? '' : got}</div><div class="backs">${'<u></u>'.repeat(n)}</div>${p & 1 ? got : ''}`;
       if (say) e.append(say);
     }
   }
@@ -89,7 +98,7 @@
     if (!G.hands) return;
     const cs = G.hands[0].slice().sort((a, b) => (a >> 3) - (b >> 3) || (b & 7) - (a & 7));
     cs.forEach((c, i) => { const e = cardEl(c, 'button'); e.type = 'button'; if (fresh) { e.classList.add('new'); e.style.animationDelay = i * 45 + 'ms'; } h.append(e); });
-    if (iAmBidder() && G.sevCard !== null && G.phase !== 'idle') { const e = cardEl(G.sevCard); e.classList.add('sev'); e.title = 'সপ্তম কার্ড: ট্রাম্প খোলার পর খেলা যাবে'; h.append(e); }
+    if (iAmBidder() && G.sevCard !== null && G.phase !== 'idle') { const e = cardEl(G.sevCard); e.classList.add('sev'); e.title = '7th card: playable once trump is shown'; h.append(e); }
   }
   function markBest() {
     const w = G.trick.length ? window.Engine.currentWinner(G).c : -1;
@@ -120,7 +129,7 @@
       const done = v => { picker = null; h.className = ''; h.onclick = null; p.innerHTML = ''; res(v); };
       h.querySelectorAll('button.card').forEach(e => { const good = ok.includes(+e.dataset.c); e.classList.toggle('ok', good); e.disabled = !good; });
       h.onclick = ev => { const e = ev.target.closest('button.card.ok'); if (e) done(+e.dataset.c); };
-      if (E.canAsk(G, 0)) { p.innerHTML = `<div><button type="button" class="main" data-v="ask">${iAmBidder() ? 'ট্রাম্প খুলি' : 'ট্রাম্প দেখাও'}</button></div>`; p.querySelector('button').onclick = () => done('ask'); }
+      if (E.canAsk(G, 0)) { p.innerHTML = `<div><button type="button" class="main" data-v="ask">${iAmBidder() ? 'Show my trump' : 'Ask for trump'}</button></div>`; p.querySelector('button').onclick = () => done('ask'); }
       picker = { hint: () => { const m = window.AI.chooseMove(G, 0, 'hard'); document.querySelectorAll('#hand .card, #panel button').forEach(e => e.classList.toggle('hint', (e.dataset.c || e.dataset.v) === String(m))); } };
       $('hintBtn').disabled = false; sound('turn');
     });
@@ -140,51 +149,51 @@
       const E = window.Engine, AI = window.AI;
       if (G.redealClaim !== null) {
         const p = G.redealClaim;
-        const y = p === 0 ? await yesNo('আপনার ৪ কার্ডে কোনো পয়েন্ট নেই', 'নতুন করে বাটো', 'এভাবেই খেলি') : (await wait(700, id), true);
+        const y = p === 0 ? await yesNo('Your 4 cards have no points', 'Deal again', 'Keep them') : (await wait(700, id), true);
         check(id);
-        if (y) { say(p, 'হাতে পয়েন্ট নেই!'); E.claimRedeal(G, p); await wait(900, id); return; }
+        if (y) { say(p, 'No points in hand!'); E.claimRedeal(G, p); await wait(900, id); return; }
         G.redealClaim = null;
       }
       const o = E.bidOptions(G), p = o.p; let v;
       if (p === 0) {
-        const list = []; if (o.canPass) list.push({ v: 0, html: 'পাস' });
-        if (o.mode === 'match') list.push({ v: o.min, html: `${bn(o.min)}-তে থাকি`, main: true });
-        else for (let b = o.min; b <= o.max; b++) list.push({ v: b, html: bn(b), main: b === o.min });
-        const rival = o.mode === 'match' ? `${NAMES[G.B.challenger]} ডেকেছে ${bn(G.bid)}। থাকবেন?` : o.mode === 'raise' ? `${NAMES[G.B.holder]} আছে ${bn(G.bid)}-তে। বাড়াবেন?` : o.canPass ? 'আপনার ডাক' : 'সবাই পাস। আপনাকে ডাকতেই হবে';
+        const list = []; if (o.canPass) list.push({ v: 0, html: 'Pass' });
+        if (o.mode === 'match') list.push({ v: o.min, html: `Stay at ${num(o.min)}`, main: true });
+        else for (let b = o.min; b <= o.max; b++) list.push({ v: b, html: num(b), main: b === o.min });
+        const rival = o.mode === 'match' ? `${NAMES[G.B.challenger]} bids ${num(G.bid)}. Stay in?` : o.mode === 'raise' ? `${NAMES[G.B.holder]} holds at ${num(G.bid)}. Raise?` : o.canPass ? 'Your bid' : 'Everyone passed. You have to bid';
         v = await choose(rival, list, () => AI.chooseBid(G, 0, 'hard')); check(id);
       } else v = await think(650, id, () => AI.chooseBid(G, p, cfg.level));
-      E.bid(G, p, v); say(p, v ? (o.mode === 'match' ? 'থাকলাম' : bn(v)) : 'পাস');
-      if (G.phase === 'trump') { draw(); await wait(500, id); await banner(`${NAMES[G.bidder]} ডাক ${G.bidder ? 'নিল' : 'নিলেন'}: ${bn(G.bid)}`, 1000, id); }
+      E.bid(G, p, v); say(p, v ? (o.mode === 'match' ? 'Stay' : num(v)) : 'Pass');
+      if (G.phase === 'trump') { draw(); await wait(500, id); await banner(`${NAMES[G.bidder]} ${G.bidder ? 'wins' : 'win'} the bid: ${num(G.bid)}`, 1000, id); }
     },
     async trump(id) {
       const E = window.Engine, AI = window.AI; let t;
       if (iAmBidder()) {
-        const list = [0, 1, 2, 3].map(s => ({ v: s, html: suitIcon(s) + SUIT_BN[s] }));
-        if (G.opts.seventh) list.push({ v: '7', html: '৭ম কার্ড' });
-        t = await choose('গোপন ট্রাম্প বেছে নিন', list, () => AI.chooseTrump(G, 0, 'hard')); check(id);
+        const list = [0, 1, 2, 3].map(s => ({ v: s, html: suitIcon(s) + SUIT_NAMES[s] }));
+        if (G.opts.seventh) list.push({ v: '7', html: '7th card' });
+        t = await choose('Pick your secret trump', list, () => AI.chooseTrump(G, 0, 'hard')); check(id);
       } else t = await think(900, id, () => AI.chooseTrump(G, G.bidder, cfg.level));
-      E.chooseTrump(G, G.bidder, t); say(G.bidder, t === '7' ? 'সপ্তম কার্ড' : 'ট্রাম্প রাখলাম');
+      E.chooseTrump(G, G.bidder, t); say(G.bidder, t === '7' ? '7th card' : 'Trump is set');
       if (G.phase !== 'double') { sound('card'); draw(true); }
       await wait(700, id);
     },
     async double(id) {
       const p = G.ask[0];
-      const y = p === 0 ? await yesNo(`${NAMES[G.bidder]} ডেকেছে ${bn(G.bid)}। ডাবল দেবেন?`, 'ডাবল', 'না', () => +window.AI.wantDouble(G, 0, 'hard')) : await think(350, id, () => window.AI.wantDouble(G, p, cfg.level));
-      check(id); window.Engine.double(G, p, y); if (y) { say(p, 'ডাবল!'); sound('trump'); drawTop(); await wait(900, id); } await afterDeal(id);
+      const y = p === 0 ? await yesNo(`${NAMES[G.bidder]} bid ${num(G.bid)}. Double?`, 'Double', 'No', () => +window.AI.wantDouble(G, 0, 'hard')) : await think(350, id, () => window.AI.wantDouble(G, p, cfg.level));
+      check(id); window.Engine.double(G, p, y); if (y) { say(p, 'Double!'); sound('trump'); drawTop(); await wait(900, id); } await afterDeal(id);
     },
     async redouble(id) {
       const p = G.ask[0];
-      const y = p === 0 ? await yesNo(`${NAMES[G.doubler]} ডাবল দিয়েছে। রিডাবল?`, 'রিডাবল', 'না', () => +window.AI.wantRedouble(G, 0, 'hard')) : await think(500, id, () => window.AI.wantRedouble(G, p, cfg.level));
-      check(id); window.Engine.redouble(G, p, y); if (y) { say(p, 'রিডাবল!'); sound('trump'); drawTop(); await wait(900, id); } await afterDeal(id);
+      const y = p === 0 ? await yesNo(`${NAMES[G.doubler]} doubled. Redouble?`, 'Redouble', 'No', () => +window.AI.wantRedouble(G, 0, 'hard')) : await think(500, id, () => window.AI.wantRedouble(G, p, cfg.level));
+      check(id); window.Engine.redouble(G, p, y); if (y) { say(p, 'Redouble!'); sound('trump'); drawTop(); await wait(900, id); } await afterDeal(id);
     },
     async single(id) {
       const p = G.ask[0]; let y = false;
       if (p === 0) {
         const all = G.hands[0].concat(iAmBidder() && G.sevCard !== null ? [G.sevCard] : []);
-        if (all.filter(c => (c & 7) === 7).length >= 2) y = await yesNo('একাই ৮ পিঠ তুলবেন? (+৩ / −৩)', 'সিঙ্গেল হ্যান্ড', 'না, সবাই খেলি', () => +window.AI.wantSingle(G, 0));
+        if (all.filter(c => (c & 7) === 7).length >= 2) y = await yesNo('Win all 8 tricks alone? (+3 / −3)', 'Single hand', 'No, play as usual', () => +window.AI.wantSingle(G, 0));
       } else y = window.AI.wantSingle(G, p);
       check(id); window.Engine.single(G, p, y);
-      if (y) { sound('trump'); draw(); await banner(`${NAMES[p]}: সিঙ্গেল হ্যান্ড!`, 1500, id); }
+      if (y) { sound('trump'); draw(); await banner(`${NAMES[p]}: Single hand!`, 1500, id); }
     },
     async play(id) {
       const E = window.Engine, p = G.turn;
@@ -192,7 +201,7 @@
       if (G.exposed && !G.shown) await reveal(id);
       const m = p === 0 ? (forced && !E.canAsk(G, 0) ? (await wait(400, id), G.hands[0][0]) : await pickCard()) : await think(520, id, () => window.AI.chooseMove(G, p, cfg.level));
       check(id);
-      if (m === 'ask') { say(p, p === G.bidder ? 'ট্রাম্প খুললাম' : 'ট্রাম্প দেখাও!'); E.askTrump(G, p); await wait(500, id); await reveal(id); return; }
+      if (m === 'ask') { say(p, p === G.bidder ? 'Here is trump' : 'Show trump!'); E.askTrump(G, p); await wait(500, id); await reveal(id); return; }
       E.play(G, p, m); sound('card');
       const e = cardEl(m); e.classList.add('p' + p, 'f' + p); $('trick').append(e); e.getBoundingClientRect(); e.classList.remove('f' + p);
       markBest(); drawSeats(); if (p === 0) drawHand(); await wait(330, id);
@@ -201,14 +210,14 @@
       drawTrick(); await wait(850, id);
       window.Engine.endTrick(G); const w = G.lastWinner;
       document.querySelectorAll('#trick .card').forEach(e => e.classList.add('g' + w));
-      if (G.lastPts) say(w, '+' + bn(G.lastPts));
-      drawTop(); await wait(480, id); $('trick').innerHTML = '';
+      if (G.lastPts) say(w, '+' + num(G.lastPts));
+      drawTop(); drawSeats(); await wait(480, id); $('trick').innerHTML = '';
     },
     async between(id) {
       const E = window.Engine, p = E.pairHolder(G);
       if (p !== null) {
-        const y = p !== 0 || await yesNo(`${SUIT_BN[G.trump]}ের K আর Q আপনার হাতে!`, 'ম্যারেজ দেখাই', 'এখন না', () => 1); check(id);
-        if (y) { E.declarePair(G, p); sound('pair'); drawTop(); say(p, 'ম্যারেজ!'); await banner(`${suitIcon(G.trump)}<span>${NAMES[p]}: ম্যারেজ<br>এখন দরকার ${bn(E.needed(G))}</span>`, 1900, id); }
+        const y = p !== 0 || await yesNo(`You hold the K and Q of ${SUIT_NAMES[G.trump]}!`, 'Show marriage', 'Not now', () => 1); check(id);
+        if (y) { E.declarePair(G, p); sound('pair'); drawTop(); say(p, 'Marriage!'); await banner(`${suitIcon(G.trump)}<span>${NAMES[p]}: Marriage<br>Target is now ${num(E.needed(G))}</span>`, 1900, id); }
       }
       E.nextTrick(G);
     },
@@ -223,26 +232,26 @@
   async function afterDeal(id) { if (!['double', 'redouble'].includes(G.phase)) { sound('card'); draw(true); await wait(700, id); } }
   async function reveal(id) {
     G.shown = true; if (G.single !== null) return;
-    sound('trump'); draw(); await banner(`${suitIcon(G.trump)}<span>ট্রাম্প ${SUIT_BN[G.trump]}</span>`, 1400, id);
+    sound('trump'); draw(); await banner(`${suitIcon(G.trump)}<span>Trump: ${SUIT_NAMES[G.trump]}</span>`, 1400, id);
   }
   function showResult(r, win) {
     const E = window.Engine; let h;
     if (r.type === 'void') {
-      h = `<h2>হাত বাতিল</h2><p class="big">${{ nopoints: `${NAMES[r.by]}: হাতে কোনো পয়েন্ট নেই`, notrump: 'বিপক্ষের কারও হাতে ট্রাম্প নেই', hidden: 'পুরো হাতে কেউ ট্রাম্প খোলেনি' }[r.reason]}। নতুন করে বাটা হবে।</p>`;
+      h = `<h2>Hand cancelled</h2><p class="big">${{ nopoints: `${NAMES[r.by]} had no points in the first 4 cards`, notrump: "The bidder's opponents hold no trump", hidden: 'Trump was never shown' }[r.reason]}. The cards will be dealt again.</p>`;
     } else {
       const mine = r.team === 0, good = r.win === mine; sound(good ? 'win' : 'lose');
-      if (win !== null) h = `<h2>${win === 0 ? 'ম্যাচ জিতেছেন!' : 'ম্যাচ হেরে গেছেন'}</h2>`;
-      else h = `<h2>${good ? 'হাতটা আপনাদের' : 'হাতটা ওদের'}</h2>`;
-      if (r.type === 'single') h += `<p class="big">${NAMES[G.single]} একা ${r.win ? '৮ পিঠই তুলেছে' : (G.single === 0 ? 'সব পিঠ তুলতে পারেননি' : 'সব পিঠ তুলতে পারেনি')}${G.single === 0 && r.win ? 'ন' : ''}।</p>`;
+      if (win !== null) h = `<h2>${win === 0 ? 'You won the match!' : 'You lost the match'}</h2>`;
+      else h = `<h2>${good ? 'Your team wins the hand' : 'They win the hand'}</h2>`;
+      if (r.type === 'single') h += `<p class="big">${NAMES[G.single]} ${r.win ? 'won all 8 tricks alone' : 'lost a trick, so the single hand failed'}.</p>`;
       else {
         const M = E.maxBid(G), x = v => v / M * 100;
-        h += `<p class="big">${GEN[G.bidder]} ডাক ${bn(G.bid)}${G.pair ? `, ম্যারেজে হয়েছে ${bn(r.need)}` : ''}। ${mine ? 'আপনারা তুলেছেন' : 'ওরা তুলেছে'} ${bn(r.got)}।</p>
-          <div class="bar ${r.win ? '' : 'lose'}"><i style="width:${x(r.got)}%"></i><b style="left:${x(r.need)}%"></b><span style="left:${x(r.need)}%">দরকার ${bn(r.need)}</span></div>`;
+        h += `<p class="big">${GEN[G.bidder]} bid was ${num(G.bid)}${G.pair ? ` (${num(r.need)} after the marriage)` : ''}. ${mine ? 'Your team' : 'They'} took ${num(r.got)}.</p>
+          <div class="bar ${r.win ? '' : 'lose'}"><i style="width:${x(r.got)}%"></i><b style="left:${x(r.need)}%"></b><span style="left:${x(r.need)}%">Target ${num(r.need)}</span></div>`;
       }
-      h += `<p>${mine ? 'আমাদের' : 'ওদের'} স্কোর ${r.delta > 0 ? '+' : ''}${bn(r.delta)}${G.mult > 1 && r.type === 'normal' ? (G.mult === 4 ? ' (রিডাবল)' : ' (ডাবল)') : ''}</p>`;
+      h += `<p>${mine ? 'Our' : 'Their'} score ${r.delta > 0 ? '+' : ''}${num(r.delta)}${G.mult > 1 && r.type === 'normal' ? (G.mult === 4 ? ' (redoubled)' : ' (doubled)') : ''}</p>`;
     }
     h += `<div class="score"><div class="side">${side(0)}</div><div class="side them">${side(1)}</div></div>`;
-    $('resultBody').innerHTML = h; $('resultBtn').textContent = win !== null ? 'আবার খেলি' : 'পরের হাত';
+    $('resultBody').innerHTML = h; $('resultBtn').textContent = win !== null ? 'Play again' : 'Next hand';
     return new Promise(res => { const d = $('result'); d.onclose = () => { d.onclose = null; res(); }; d.showModal(); });
   }
 
@@ -267,8 +276,8 @@
     store.set(); loop();
   };
   $('home').oncancel = e => e.preventDefault();
-  $('menuBtn').onclick = () => { $('soundBtn').textContent = cfg.sound ? 'শব্দ বন্ধ করুন' : 'শব্দ চালু করুন'; $('menu').showModal(); };
-  $('soundBtn').onclick = () => { cfg.sound = !cfg.sound; store.set(); $('soundBtn').textContent = cfg.sound ? 'শব্দ বন্ধ করুন' : 'শব্দ চালু করুন'; };
+  $('menuBtn').onclick = () => { $('soundBtn').textContent = cfg.sound ? 'Turn sound off' : 'Turn sound on'; $('menu').showModal(); };
+  $('soundBtn').onclick = () => { cfg.sound = !cfg.sound; store.set(); $('soundBtn').textContent = cfg.sound ? 'Turn sound off' : 'Turn sound on'; };
   $('homeBtn').onclick = () => { $('menu').close(); store.set(); openHome(); };
   $('hintBtn').onclick = () => { if (picker) picker.hint(); };
   $('lastBtn').onclick = () => {
@@ -277,7 +286,7 @@
     $('last').showModal();
   };
   document.querySelectorAll('[data-open]').forEach(b => { b.onclick = () => $(b.dataset.open).showModal(); });
-  [7, 6, 5, 4, 3, 2, 1, 0].forEach(r => { const d = document.createElement('div'); d.append(cardEl(8 + r)); d.append(bn(window.Engine.POINTS[r])); $('rank').append(d); });
+  [7, 6, 5, 4, 3, 2, 1, 0].forEach(r => { const d = document.createElement('div'); d.append(cardEl(8 + r)); d.append(num(window.Engine.POINTS[r])); $('rank').append(d); });
   [10, 11, 14, 15].forEach(c => $("fan").append(cardEl(c)));
 
   const s = store.get(); if (s && s.cfg) cfg = Object.assign(cfg, s.cfg);

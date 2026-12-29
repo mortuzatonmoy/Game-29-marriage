@@ -83,7 +83,11 @@ function botHand(G, lv, hook) {
     else if (G.phase === 'trickEnd') E.endTrick(G);
     else { const q = E.pairHolder(G); if (q !== null) E.declarePair(G, q); E.nextTrick(G); }
   }
-  if (G.result.type === 'normal') assert.equal(G.pts[0] + G.pts[1], 29);
+  if (G.result.type === 'normal') {
+    assert.equal(G.pts[0] + G.pts[1], 29);
+    for (const t of [0, 1]) assert.equal(G.ptsBy[t] + G.ptsBy[t + 2], G.pts[t]);
+    const b = E.team(G.bidder); assert.equal(G.pts[b] >= E.goal(G, b), G.result.win); assert.equal(G.pts[1 - b] >= E.goal(G, 1 - b), !G.result.win);
+  }
 }
 console.log('বট:');
 test('বট চুরি করে না: লুকানো কার্ড অদলবদল করলেও একই চাল', () => {

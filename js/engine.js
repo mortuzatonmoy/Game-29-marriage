@@ -53,7 +53,7 @@
     Object.assign(G, {
       phase: 'bid', bid: 0, bidder: null, trump: null, seventh: false, sevCard: null, exposed: false, exposedBy: null,
       mult: 1, doubler: null, redoubler: null, single: null, trick: [], tricks: 0, turn: null, asked: false,
-      pts: [0, 0], won: [0, 0], pair: null, seen: [0, 0, 0, 0], lastWinner: null, lastTrick: null, result: null, sevShown: null,
+      pts: [0, 0], ptsBy: [0, 0, 0, 0], won: [0, 0], pair: null, seen: [0, 0, 0, 0], lastWinner: null, lastTrick: null, result: null, sevShown: null,
       voids: [0, 0, 0, 0],   // bitmask: কোন রঙ নেই বলে সবাই জেনে গেছে
       B: { i: 0, holder: null, challenger: null, toAct: G.order[0], mode: 'open' }
     });
@@ -208,6 +208,7 @@
     G.tricks++; G.won[t]++;
     if (G.tricks === 8 && G.opts.lastTrick && G.single === null) pts++;
     G.pts[t] += pts;
+    if (G.ptsBy) G.ptsBy[w] += pts; // কে কত তুলেছে
     G.lastTrick = G.trick; G.lastWinner = w; G.lastPts = pts; G.trick = [];
     if (G.single !== null && w !== G.single) return finish(G);
     if (G.tricks === 8) return finish(G);
@@ -229,6 +230,8 @@
     if (pt === null) return b;
     return pt === team(G.bidder) ? Math.max(Math.min(b, G.opts.minBid), b - 4) : Math.min(maxBid(G), b + 4);
   }
+  /* দল t-র কত পয়েন্ট লাগবে: ডাকদার দলের ডাক পূরণ, বিপক্ষের ডাক ভাঙা */
+  function goal(G, t) { const n = needed(G); return t === team(G.bidder) ? n : maxBid(G) - n + 1; }
   function finish(G) {
     G.phase = 'handEnd';
     if (G.single !== null) {
@@ -255,5 +258,5 @@
 
   return { RANKS, POINTS, SUITS, DEFAULTS, K, Q, suit, rank, points, team, partner, secureInt, shuffledDeck, newMatch, maxBid, startHand,
     claimRedeal, bidOptions, bid, chooseTrump, double, redouble, single, legal, canAsk, askTrump, expose, has, currentWinner, strength,
-    trickSize, play, playFast, endTrick, pairHolder, declarePair, nextTrick, needed, settle };
+    trickSize, play, playFast, endTrick, pairHolder, declarePair, nextTrick, needed, goal, settle };
 });

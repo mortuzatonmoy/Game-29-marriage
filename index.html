@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>২৯ ম্যারেজ</title>
-<meta name="claude:search" content="A playable Bangla 29 (Twenty-Nine) trick-taking card game with marriage. One person plays with a computer partner against two computer opponents: bidding, hidden trump, seventh card, double and redouble, single hand, first to six. Cards lie on a woven straw mat with a red stitched border.">
+<title>29 Marriage</title>
+<meta name="claude:search" content="A playable 29 (Twenty-Nine) trick-taking card game with marriage. One person plays with a computer partner against two computer opponents: bidding, hidden trump, seventh card, double and redouble, single hand, first to six. Cards lie on a woven straw mat with a red stitched border.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#4a1020">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Galada&family=Hind+Siliguri:wght@400;500;600;700&display=swap">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%23c4182c%27 d=%27M12 22C5 15.5 1.8 11.8 1.8 7.7A5.2 5.2 0 0 1 12 5.7 5.2 5.2 0 0 1 22.2 7.7C22.200 11.800 19 15.500 12 22Z%27/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -23,13 +23,14 @@
     <div class="side us" id="us"></div>
     <div id="contract" aria-live="polite"></div>
     <div class="side them" id="them"></div>
-    <button id="menuBtn" class="icon" aria-label="মেনু"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button id="menuBtn" class="icon" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   </header>
   <main id="table">
     <div class="seat top" id="seat2"></div>
     <div class="seat left" id="seat1"></div>
     <div class="seat right" id="seat3"></div>
     <div id="trick"></div>
+    <div id="trump" hidden></div>
     <div id="deck" hidden></div>
     <div id="banner" role="status" aria-live="polite"></div>
     <div id="panel"></div>
@@ -37,8 +38,8 @@
   <footer>
     <div class="seat me" id="seat0"></div>
     <div id="tools">
-      <button id="lastBtn">আগের পিঠ</button>
-      <button id="hintBtn">পরামর্শ</button>
+      <button id="lastBtn">Last trick</button>
+      <button id="hintBtn">Hint</button>
     </div>
     <div id="hand"></div>
   </footer>
@@ -46,66 +47,67 @@
 
 <dialog id="home">
   <form method="dialog" id="homeForm">
-    <h1>২৯ ম্যারেজ</h1>
+    <h1>29 Marriage</h1>
     <div class="fan" id="fan"></div>
-    <p>আপনি আর রাকিব, বিপক্ষে সুমন আর তানিয়া। আগে ৬ করলেই ম্যাচ।</p>
-    <fieldset class="seg"><legend>বটের দক্ষতা</legend>
-      <label><input type="radio" name="level" value="easy"><span>সহজ</span></label>
-      <label><input type="radio" name="level" value="medium"><span>মাঝারি</span></label>
-      <label><input type="radio" name="level" value="hard" checked><span>কঠিন</span></label></fieldset>
-    <fieldset class="seg"><legend>খেলার গতি</legend>
-      <label><input type="radio" name="speed" value="1.5"><span>ধীর</span></label>
-      <label><input type="radio" name="speed" value="1" checked><span>স্বাভাবিক</span></label>
-      <label><input type="radio" name="speed" value="0.5"><span>দ্রুত</span></label></fieldset>
-    <details><summary>নিয়ম বদলান</summary>
-      <fieldset class="seg"><legend>সর্বনিম্ন ডাক</legend>
-        <label><input type="radio" name="minBid" value="15"><span>১৫</span></label>
-        <label><input type="radio" name="minBid" value="16" checked><span>১৬</span></label>
-        <label><input type="radio" name="minBid" value="17"><span>১৭</span></label></fieldset>
-      <label class="chk"><input type="checkbox" name="lastTrick" checked> শেষ পিঠে ১ পয়েন্ট (মোট ২৯)</label>
-      <label class="chk"><input type="checkbox" name="seventh" checked> সপ্তম কার্ডে ট্রাম্প</label>
-      <label class="chk"><input type="checkbox" name="dbl" checked> ডাবল ও রিডাবল</label>
-      <label class="chk"><input type="checkbox" name="single" checked> সিঙ্গেল হ্যান্ড</label>
+    <p>You and your partner against Suman and Tania. First team to 6 wins the match.</p>
+    <fieldset class="seg"><legend>Bot skill</legend>
+      <label><input type="radio" name="level" value="easy"><span>Easy</span></label>
+      <label><input type="radio" name="level" value="medium"><span>Medium</span></label>
+      <label><input type="radio" name="level" value="hard" checked><span>Hard</span></label></fieldset>
+    <fieldset class="seg"><legend>Game speed</legend>
+      <label><input type="radio" name="speed" value="1.5"><span>Slow</span></label>
+      <label><input type="radio" name="speed" value="1" checked><span>Normal</span></label>
+      <label><input type="radio" name="speed" value="0.5"><span>Fast</span></label></fieldset>
+    <details><summary>Change rules</summary>
+      <fieldset class="seg"><legend>Minimum bid</legend>
+        <label><input type="radio" name="minBid" value="15"><span>15</span></label>
+        <label><input type="radio" name="minBid" value="16" checked><span>16</span></label>
+        <label><input type="radio" name="minBid" value="17"><span>17</span></label></fieldset>
+      <label class="chk"><input type="checkbox" name="lastTrick" checked> 1 point for the last trick (29 in total)</label>
+      <label class="chk"><input type="checkbox" name="seventh" checked> 7th card as trump</label>
+      <label class="chk"><input type="checkbox" name="dbl" checked> Double and redouble</label>
+      <label class="chk"><input type="checkbox" name="single" checked> Single hand</label>
     </details>
-    <div class="row"><button autofocus class="main" id="newBtn" value="new">নতুন ম্যাচ</button><button id="contBtn" value="cont" hidden>আগের ম্যাচ চালান</button></div>
-    <button type="button" class="link" data-open="rules">নিয়মগুলো দেখুন</button>
+    <div class="row"><button autofocus class="main" id="newBtn" value="new">New match</button><button id="contBtn" value="cont" hidden>Continue match</button></div>
+    <button type="button" class="link" data-open="rules">See the rules</button>
   </form>
 </dialog>
 
 <dialog id="menu"><form method="dialog">
-  <h2>মেনু</h2>
-  <button value="back" class="main">খেলায় ফিরুন</button>
+  <h2>Menu</h2>
+  <button value="back" class="main">Back to the game</button>
   <button type="button" id="soundBtn"></button>
-  <button type="button" data-open="rules">নিয়ম</button>
-  <button type="button" id="homeBtn">নতুন ম্যাচ / সেটিংস</button>
+  <button type="button" data-open="rules">Rules</button>
+  <button type="button" id="homeBtn">New match / settings</button>
 </form></dialog>
 
-<dialog id="result"><form method="dialog"><div id="resultBody"></div><button class="main" id="resultBtn">পরের হাত</button></form></dialog>
-<dialog id="last"><form method="dialog"><h2>আগের পিঠ</h2><div id="lastBody"></div><button class="main">ঠিক আছে</button></form></dialog>
+<dialog id="result"><form method="dialog"><div id="resultBody"></div><button class="main" id="resultBtn">Next hand</button></form></dialog>
+<dialog id="last"><form method="dialog"><h2>Last trick</h2><div id="lastBody"></div><button class="main">OK</button></form></dialog>
 
 <dialog id="rules"><form method="dialog">
-  <h2>২৯ খেলার নিয়ম</h2>
-  <h3>কার্ডের শক্তি ও পয়েন্ট</h3>
+  <h2>How to play 29</h2>
+  <h3>Card rank and points</h3>
   <div id="rank"></div>
-  <p>মোট ২৮ পয়েন্ট। শেষ পিঠ যে পায় সে আরও ১ পয়েন্ট পায়, মোট ২৯।</p>
-  <h3>ডাক</h3>
-  <p>প্রথমে ৪টা কার্ড দেখে ডাকতে হয়। নতুন কেউ ডাকলে বাড়িয়ে ডাকে, আর যার ডাক আছে সে একই ডাকে "থাকি" বলতে পারে। আগের তিনজন পাস দিলে ডিলারকে ডাকতেই হয়।</p>
-  <h3>ট্রাম্প</h3>
-  <p>ডাক জিতলে গোপনে ট্রাম্প ঠিক করবেন, অথবা সপ্তম কার্ড নেবেন (ওই কার্ডের রঙই ট্রাম্প, না খোলা পর্যন্ত সেটা খেলা যায় না)। হাতে চলতি রঙ না থাকলে "ট্রাম্প দেখাও" বলতে পারেন। বললে আর ট্রাম্প থাকলে সেটাই দিতে হবে। ট্রাম্প খোলার আগে দেওয়া ট্রাম্পের কোনো জোর নেই।</p>
-  <h3>ম্যারেজ</h3>
-  <p>ট্রাম্পের K আর Q দুটোই হাতে থাকলে, ট্রাম্প খোলার পর আপনার দল পিঠ পেলে ম্যারেজ দেখাতে পারবেন। ডাকদার দলের ম্যারেজে দরকার ৪ কমে, বিপক্ষের ম্যারেজে ৪ বাড়ে।</p>
-  <h3>স্কোর</h3>
-  <p>ডাক পূরণ হলে ডাকদার দল +১, না হলে −১। ডাবলে ২, রিডাবলে ৪। +৬ হলে জয়, −৬ হলে হার।</p>
-  <h3>সিঙ্গেল হ্যান্ড</h3>
-  <p>একাই ট্রাম্প ছাড়া ৮ পিঠ তোলার চ্যালেঞ্জ: পারলে +৩, না পারলে −৩। হাতে অন্তত দুটো J থাকলে গেম আপনাকে জিজ্ঞেস করবে।</p>
-  <h3>নতুন করে বাটা</h3>
-  <p>প্রথম ডাকের খেলোয়াড়ের ৪ কার্ডে পয়েন্ট না থাকলে, বিপক্ষের হাতে কোনো ট্রাম্প না থাকলে, বা পুরো হাতে ট্রাম্প না খুললে হাত বাতিল।</p>
-  <button class="main">বুঝেছি</button>
+  <p>The deck holds 28 points. Whoever wins the last trick gets 1 more, making 29.</p>
+  <h3>Bidding</h3>
+  <p>You bid after seeing your first 4 cards. A new bidder must go higher, while the current holder can stay at the same bid. If the first three players pass, the dealer has to bid.</p>
+  <h3>Trump</h3>
+  <p>The winning bidder picks a trump suit in secret, or takes the 7th card (its suit becomes trump, and that card can't be played until trump is shown). If you have no card of the suit led, you can ask to show trump. Once you ask, you must play a trump if you have one. Trump cards played before trump is shown have no trump power.</p>
+  <h3>Marriage</h3>
+  <p>If you hold both the K and Q of trump, you can show the marriage once trump is shown and your team wins a trick. It lowers the target by 4 for the bidding team, or raises it by 4 if the other team shows it.</p>
+  <h3>Scoring</h3>
+  <p>The bidding team gets +1 for making the bid and −1 for missing it. A double makes it 2, a redouble 4. Reach +6 to win the match; fall to −6 and you lose it.</p>
+  <p>During play, the bars at the top show each team's points against what it needs: the bid for the bidding team, or enough to break the bid for the other team. The number by each player is what that player has won.</p>
+  <h3>Single hand</h3>
+  <p>One player tries to win all 8 tricks alone with no trump: +3 for success, −3 for failure. The game offers it to you when you hold at least two jacks.</p>
+  <h3>Redeals</h3>
+  <p>A hand is dealt again if the first bidder's 4 cards have no points and they ask for it, if the bidder's opponents hold no trump, or if trump is never shown.</p>
+  <button class="main">Got it</button>
 </form></dialog>
 
-<script src="js/engine.js"></script>
-<script src="js/ai.js"></script>
-<script src="js/cards.js"></script>
-<script src="js/ui.js"></script>
+<script src="js/engine.js?v=3"></script>
+<script src="js/ai.js?v=3"></script>
+<script src="js/cards.js?v=3"></script>
+<script src="js/ui.js?v=3"></script>
 </body>
 </html>
